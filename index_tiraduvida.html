@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tira-Dúvidas IHC - UniSENAI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Lucide Icons Library -->
+    <script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; overflow: hidden; }
+        .animate-in { animation: fadeIn 0.2s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .chat-bubble-student { border-top-right-radius: 2px; }
+        .chat-bubble-tutor { border-top-left-radius: 2px; }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // Componente de Ícone Robusto
+        const Icon = ({ name, size = 18, className = "" }) => {
+            const iconRef = useRef(null);
+            useEffect(() => {
+                if (window.lucide) {
+                    window.lucide.createIcons({
+                        targets: [iconRef.current],
+                        attrs: { "stroke-width": 2.5 }
+                    });
+                }
+            }, [name]);
+            return <i data-lucide={name} ref={iconRef} style={{ width: size, height: size }} className={`inline-block ${className}`}></i>;
+        };
+
+        const TiraDuvidasIHC = () => {
+            const [view, setView] = useState('duvidas'); // 'duvidas', 'materiais', 'notas', 'chat', 'new'
+            const [searchTerm, setSearchTerm] = useState('');
+            const [selectedId, setSelectedId] = useState(null);
+            const [newMessage, setNewMessage] = useState('');
+            const [isTyping, setIsTyping] = useState(false);
+            
+            const [tickets, setTickets] = useState([
+                { 
+                    id: 1, subject: 'Dúvida sobre a Atividade 1', tutor: 'Prof. Ricardo', status: 'Respondido', date: 'Hoje', unread: false,
+                    messages: [
+                        { id: 1, sender: 'student', text: 'Boa tarde, professor. Gostaria de saber se a avaliação IHC deve conter protótipo funcional ou apenas imagens?', time: '14:20' },
+                        { id: 2, sender: 'tutor', text: 'Olá! O ideal é que contenha imagens detalhadas, mas protótipos funcionais agregam muito na nota de viabilidade técnica.', time: '14:35' }
+                    ]
+                },
+                { 
+                    id: 2, subject: 'Dificuldade com o Material de IHC', tutor: 'Tutora Maria', status: 'Pendente', date: 'Ontem', unread: true,
+                    messages: [
+                        { id: 1, sender: 'student', text: 'Não consigo acessar o PDF da aula 3.', time: '09:15' }
+                    ]
+                }
+            ]);
+
+            const [form, setForm] = useState({ subject: '', tutor: 'Prof. Ricardo', message: '' });
+            const chatEndRef = useRef(null);
+
+            const selectedTicket = tickets.find(t => t.id === selectedId);
+
+            useEffect(() => {
+                if (view === 'chat') {
+                    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+                }
+            }, [selectedTicket?.messages, isTyping, view]);
+
+            const handleSend = (e) => {
+                e.preventDefault();
+                if (!newMessage.trim()) return;
+                const msg = { id: Date.now(), sender: 'student', text: newMessage, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+                setTickets(prev => prev.map(t => t.id === selectedId ? { ...t, messages: [...t.messages, msg], status: 'Respondido' } : t));
+                setNewMessage('');
+                setIsTyping(true);
+                setTimeout(() => {
+                    setIsTyping(false);
+                    const reply = { id: Date.now() + 1, sender: 'tutor', text: 'Excelente pergunta! Vou verificar os detalhes técnicos e te respondo logo mais.', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+                    setTickets(prev => prev.map(t => t.id === selectedId ? { ...t, messages: [...t.messages, reply] } : t));
+                }, 2000);
+            };
+
+            const handleCreate = (e) => {
+                e.preventDefault();
+                const newT = { id: Date.now(), subject: form.subject, tutor: form.tutor, status: 'Pendente', date: 'Agora', unread: false,
+                    messages: [{ id: 1, sender: 'student', text: form.message, time: 'Agora' }]
+                };
+                setTickets([newT, ...tickets]);
+                setForm({ subject: '', tutor: 'Prof. Ricardo', message: '' });
+                setView('duvidas');
+            };
+
+            const filtered = tickets.filter(t => t.subject.toLowerCase().includes(searchTerm.toLowerCase()) || t.tutor.toLowerCase().includes(searchTerm.toLowerCase()));
+
+            const NavButton = ({ id, icon, label }) => (
+                <button 
+                    onClick={() => setView(id)}
+                    className={`w-full p-4 rounded-2xl flex items-center gap-4 font-bold transition-all ${view === id || (view === 'chat' && id === 'duvidas') || (view === 'new' && id === 'duvidas') ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/20' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}
+                >
+                    <Icon name={icon} /> {label}
+                </button>
+            );
+
+            return (
+                <div className="flex h-screen bg-slate-50 overflow-hidden">
+                    {/* SIDEBAR */}
+                    <aside className="w-72 bg-slate-900 flex flex-col p-6 hidden md:flex border-r border-slate-800">
+                        <div className="flex items-center gap-3 text-white mb-10 px-2">
+                            <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center">
+                                <Icon name="graduation-cap" size={24} />
+                            </div>
+                            <span className="text-xl font-black tracking-tighter">UniSENAI</span>
+                        </div>
+                        
+                        <nav className="flex-1 space-y-3">
+                            <NavButton id="duvidas" icon="message-square" label="Tira-Dúvidas" />
+                            <NavButton id="materiais" icon="file-text" label="Materiais" />
+                            <NavButton id="notas" icon="check-circle" label="Notas" />
+                        </nav>
+
+                        <div className="p-4 bg-slate-800/50 rounded-2xl flex items-center gap-3 border border-slate-700/50">
+                            <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center font-bold text-white">JA</div>
+                            <div className="text-xs">
+                                <p className="text-white font-bold">João Aluno</p>
+                                <p className="text-slate-400 uppercase text-[10px] font-black">ADS 2025/11</p>
+                            </div>
+                        </div>
+                    </aside>
+
+                    {/* CONTENT */}
+                    <main className="flex-1 flex flex-col relative bg-white">
+                        
+                        {/* VIEW: DUVIDAS LIST */}
+                        {view === 'duvidas' && (
+                            <div className="flex flex-col h-full animate-in">
+                                <header className="p-8 border-b flex justify-between items-center bg-white">
+                                    <div>
+                                        <h1 className="text-3xl font-black text-slate-900">Tira-Dúvidas</h1>
+                                        <p className="text-slate-500 font-medium mt-1">Sua ponte direta com os tutores da UniSENAI</p>
+                                    </div>
+                                    <button onClick={() => setView('new')} className="bg-blue-600 text-white px-6 py-4 rounded-2xl font-black shadow-xl shadow-blue-200 hover:bg-blue-700 transition-all hover:-translate-y-1 flex items-center gap-3 active:scale-95">
+                                        <Icon name="plus-circle" size={22} /> NOVA DÚVIDA
+                                    </button>
+                                </header>
+                                <div className="p-6 bg-slate-50/50 border-b flex gap-4">
+                                    <div className="flex-1 relative group">
+                                        <div className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500">
+                                            <Icon name="search" size={20} />
+                                        </div>
+                                        <input type="text" placeholder="Pesquisar por assunto ou tutor..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
+                                            className="w-full pl-14 pr-6 py-4 rounded-2xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none transition-all font-medium text-slate-700" />
+                                    </div>
+                                </div>
+                                <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                                    {filtered.map(t => (
+                                        <div key={t.id} onClick={() => { setSelectedId(t.id); setView('chat'); }}
+                                            className={`p-6 rounded-3xl border-2 cursor-pointer flex justify-between items-center group transition-all hover:shadow-xl ${t.unread ? 'border-blue-200 bg-blue-50/40 shadow-blue-100' : 'border-slate-100 bg-white hover:border-blue-200'}`}>
+                                            <div className="flex-1">
+                                                <div className="flex items-center gap-3 mb-2">
+                                                    <h3 className="font-black text-slate-900 text-lg group-hover:text-blue-600 transition-colors">{t.subject}</h3>
+                                                    <span className={`text-[10px] font-black uppercase px-3 py-1 rounded-full ${t.status === 'Respondido' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'}`}>{t.status}</span>
+                                                </div>
+                                                <p className="text-slate-500 font-medium truncate max-w-2xl">{t.messages[t.messages.length - 1].text}</p>
+                                                <div className="flex gap-6 mt-4">
+                                                    <span className="flex items-center gap-2 text-xs font-bold text-slate-400"><Icon name="user" size={14} /> {t.tutor}</span>
+                                                    <span className="flex items-center gap-2 text-xs font-bold text-slate-400"><Icon name="calendar" size={14} /> {t.date}</span>
+                                                </div>
+                                            </div>
+                                            <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-all">
+                                                <Icon name="chevron-right" size={24} />
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* VIEW: CHAT */}
+                        {view === 'chat' && (
+                            <div className="flex flex-col h-full animate-in bg-slate-50">
+                                <header className="p-4 border-b bg-white flex items-center justify-between sticky top-0 z-20 shadow-sm">
+                                    <div className="flex items-center gap-4">
+                                        <button onClick={() => setView('duvidas')} className="flex items-center gap-2 px-4 py-2 hover:bg-slate-100 rounded-xl transition-all font-black text-slate-600">
+                                            <Icon name="arrow-left" size={20} /> VOLTAR
+                                        </button>
+                                        <div className="h-10 w-[1px] bg-slate-200 mx-2"></div>
+                                        <div>
+                                            <h2 className="font-black text-slate-900 leading-none">{selectedTicket?.subject}</h2>
+                                            <p className="text-xs text-green-600 font-bold mt-1 flex items-center gap-2">
+                                                <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span> {selectedTicket?.tutor} ONLINE
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <button className="p-3 text-slate-400 hover:text-slate-900 hover:bg-slate-50 rounded-xl"><Icon name="more-horizontal" size={24} /></button>
+                                </header>
+                                
+                                <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                                    <div className="flex justify-center mb-4"><span className="text-[10px] font-black text-slate-400 uppercase bg-slate-200/50 px-4 py-1 rounded-full">Início da Conversa</span></div>
+                                    {selectedTicket?.messages.map(msg => (
+                                        <div key={msg.id} className={`flex flex-col ${msg.sender === 'student' ? 'items-end' : 'items-start'}`}>
+                                            <div className={`max-w-[75%] p-5 shadow-sm text-sm font-medium ${msg.sender === 'student' ? 'bg-blue-600 text-white rounded-3xl chat-bubble-student' : 'bg-white text-slate-800 border border-slate-100 rounded-3xl chat-bubble-tutor'}`}>
+                                                {msg.text}
+                                            </div>
+                                            <span className="text-[10px] font-black text-slate-400 mt-2 px-2 uppercase tracking-widest">{msg.time}</span>
+                                        </div>
+                                    ))}
+                                    {isTyping && <div className="flex gap-1 p-5 bg-white border border-slate-100 rounded-3xl w-20 shadow-sm"><div className="w-2 h-2 bg-slate-300 rounded-full animate-bounce"></div><div className="w-2 h-2 bg-slate-300 rounded-full animate-bounce [animation-delay:0.1s]"></div><div className="w-2 h-2 bg-slate-300 rounded-full animate-bounce [animation-delay:0.2s]"></div></div>}
+                                    <div ref={chatEndRef} />
+                                </div>
+
+                                <form onSubmit={handleSend} className="p-6 bg-white border-t sticky bottom-0">
+                                    <div className="max-w-4xl mx-auto flex items-center gap-3 p-3 bg-slate-100 rounded-3xl border-2 border-transparent focus-within:border-blue-500 focus-within:bg-white transition-all shadow-inner">
+                                        <button type="button" className="p-4 text-slate-400 hover:text-blue-600 transition-all"><Icon name="paperclip" size={22} /></button>
+                                        <input type="text" value={newMessage} onChange={e => setNewMessage(e.target.value)} placeholder="Escreva sua dúvida aqui..." className="flex-1 bg-transparent py-2 font-bold text-slate-700 focus:outline-none" />
+                                        <button disabled={!newMessage.trim()} className={`p-4 rounded-2xl transition-all shadow-lg ${newMessage.trim() ? 'bg-blue-600 text-white scale-105 shadow-blue-200' : 'bg-slate-300 text-slate-100'}`}>
+                                            <Icon name="send-horizonal" size={22} />
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        )}
+
+                        {/* VIEW: MATERIAIS & NOTAS (PLACEHOLDERS) */}
+                        {(view === 'materiais' || view === 'notas') && (
+                            <div className="flex-1 flex flex-col items-center justify-center animate-in text-center p-10">
+                                <div className="w-32 h-32 bg-slate-100 rounded-full flex items-center justify-center mb-6">
+                                    <Icon name={view === 'materiais' ? 'folder-open' : 'award'} size={64} className="text-slate-300" />
+                                </div>
+                                <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">Área de {view}</h1>
+                                <p className="text-slate-500 max-w-sm mt-4 font-medium text-lg">Esta seção está sendo preparada para o próximo sprint do projeto.</p>
+                                <button onClick={() => setView('duvidas')} className="mt-8 px-10 py-4 bg-slate-900 text-white rounded-2xl font-black hover:bg-blue-600 transition-all">VOLTAR PARA DÚVIDAS</button>
+                            </div>
+                        )}
+
+                        {/* VIEW: NEW DÚVIDA */}
+                        {view === 'new' && (
+                            <div className="flex-1 flex flex-col animate-in p-8 bg-white overflow-y-auto">
+                                <header className="mb-10 flex items-center gap-6 max-w-3xl mx-auto w-full">
+                                    <button onClick={() => setView('duvidas')} className="p-3 hover:bg-slate-100 rounded-2xl transition-all"><Icon name="x" size={32} /></button>
+                                    <h1 className="text-4xl font-black text-slate-900 tracking-tighter">CRIAR NOVA DÚVIDA</h1>
+                                </header>
+                                <form onSubmit={handleCreate} className="max-w-3xl mx-auto w-full space-y-8">
+                                    <div className="space-y-3">
+                                        <label className="text-xs font-black uppercase text-slate-400 tracking-widest ml-1">ASSUNTO DA DÚVIDA</label>
+                                        <input required type="text" placeholder="Ex: Problema com o Figma" className="w-full p-5 rounded-2xl bg-slate-50 border-2 border-slate-100 focus:border-blue-500 focus:outline-none font-bold text-lg" value={form.subject} onChange={e => setForm({...form, subject: e.target.value})} />
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                        <div className="space-y-3">
+                                            <label className="text-xs font-black uppercase text-slate-400 tracking-widest ml-1">SELECIONAR TUTOR</label>
+                                            <select className="w-full p-5 rounded-2xl bg-slate-50 border-2 border-slate-100 focus:border-blue-500 focus:outline-none font-bold appearance-none" value={form.tutor} onChange={e => setForm({...form, tutor: e.target.value})}>
+                                                <option>Prof. Ricardo (IHC)</option>
+                                                <option>Tutora Maria (Design)</option>
+                                                <option>Prof. André (Frontend)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-3">
+                                        <label className="text-xs font-black uppercase text-slate-400 tracking-widest ml-1">DESCRIÇÃO DETALHADA</label>
+                                        <textarea required rows="6" placeholder="Explique aqui o que você precisa..." className="w-full p-5 rounded-2xl bg-slate-50 border-2 border-slate-100 focus:border-blue-500 focus:outline-none font-bold text-lg" value={form.message} onChange={e => setForm({...form, message: e.target.value})}></textarea>
+                                    </div>
+                                    <div className="flex gap-4 pt-6">
+                                        <button type="button" onClick={() => setView('duvidas')} className="flex-1 py-5 rounded-2xl font-black text-slate-400 hover:bg-slate-50 transition-all uppercase">Cancelar</button>
+                                        <button type="submit" className="flex-[2] py-5 bg-blue-600 text-white rounded-2xl font-black shadow-2xl shadow-blue-200 hover:bg-blue-700 transition-all hover:-translate-y-1 uppercase tracking-tighter">ENVIAR AGORA</button>
+                                    </div>
+                                </form>
+                            </div>
+                        )}
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<TiraDuvidasIHC />);
+    </script>
+</body>
+</html>

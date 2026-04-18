@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delegacia Virtual SC - Portal Completo Profissional</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; -webkit-font-smoothing: antialiased; }
+        .fade-in { animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="selection:bg-red-100 selection:text-red-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const Icon = ({ name, size = 24, className = "" }) => {
+            const iconRef = useRef(null);
+            useEffect(() => {
+                if (window.lucide) {
+                    window.lucide.createIcons({ targets: [iconRef.current] });
+                }
+            }, [name]);
+            return <i data-lucide={name} style={{ width: size, height: size }} className={`inline-block ${className}`}></i>;
+        };
+
+        const App = () => {
+            const [step, setStep] = useState(1); 
+            const [lang, setLang] = useState('pt');
+            const [isCidadao, setIsCidadao] = useState(null);
+            const [selectedFact, setSelectedFact] = useState(null);
+            const [selectedSubCrime, setSelectedSubCrime] = useState(null);
+            const [searchTerm, setSearchTerm] = useState('');
+            const userIp = '45.70.167.42';
+
+            const translations = {
+                pt: {
+                    welcome: "Inicie seu Atendimento", subtitle: "Portal de Registro de Ocorrências de Santa Catarina",
+                    not_allowed: "O QUE NÃO PODE SER REGISTRADO AQUI:",
+                    not_list: ["Homicídio", "Latrocínio", "Estupro", "Sequestro", "Furto/Roubo de Veículos"],
+                    warning: "Aviso Legal", ip: "Seu IP:", step1: "Termos", step2: "Ocorrência", step3: "Detalhes", 
+                    btn_back: "Voltar", select_cat: "Qual o fato ocorrido?", search: "Pesquisar crime...",
+                    yes: "Sim, possuo CPF", no: "Não (Estrangeiro)", btn_accept: "ACEITAR E CONTINUAR",
+                    analysis: "Verificação Jurídica", must_physical: "Exige presença física.", can_online: "Apto para registro online.",
+                    btn_continue: "Iniciar Registro", btn_police: "Ver Delegacias"
+                },
+                en: {
+                    welcome: "Start Report", subtitle: "Santa Catarina Online Police Reporting Portal",
+                    not_allowed: "WHAT CANNOT BE REPORTED ONLINE:",
+                    not_list: ["Homicide", "Armed Robbery", "Rape", "Kidnapping", "Vehicle Theft"],
+                    warning: "Legal Notice", ip: "Your IP:", step1: "Terms", step2: "Occurrence", step3: "Details",
+                    btn_back: "Back", select_cat: "What happened?", search: "Search crime...",
+                    yes: "Yes, I have a CPF", no: "No (Foreigner)", btn_accept: "ACCEPT AND CONTINUE",
+                    analysis: "Legal Analysis", must_physical: "Physical assistance required.", can_online: "Eligible for online report.",
+                    btn_continue: "Start Report", btn_police: "Police Stations"
+                },
+                es: {
+                    welcome: "Iniciar Reporte", subtitle: "Portal de Registro de Denuncias de Santa Catarina",
+                    not_allowed: "LO QUE NO SE PUEDE REGISTRAR AQUÍ:",
+                    not_list: ["Homicidio", "Robo con Homicidio", "Violación", "Secuestro", "Robo de Vehículos"],
+                    warning: "Aviso Legal", ip: "Su IP:", step1: "Términos", step2: "Hecho", step3: "Detalles",
+                    btn_back: "Volver", select_cat: "¿Qué ha ocurrido?", search: "Buscar delito...",
+                    yes: "Sí, tengo CPF", no: "No (Extranjero)", btn_accept: "ACEPTAR Y CONTINUAR",
+                    analysis: "Verificación Jurídica", must_physical: "Requiere atención presencial.", can_online: "Apto para registro en línea.",
+                    btn_continue: "Iniciar Reporte", btn_police: "Ver Delegacias"
+                }
+            };
+
+            const t = translations[lang];
+
+            // BANCO DE DADOS COMPLETO CONFORME LISTA DO USUÁRIO
+            const facts = [
+                { 
+                    id: 1, label: {pt: 'Acidente de Trânsito', en: 'Traffic Accident', es: 'Accidente'}, icon: 'car-front', 
+                    subcrimes: [
+                        { title: {pt: 'Apenas Danos Materiais', en: 'Property Damage', es: 'Daños Mat.'}, art: 'Lei 5.970/73', desc: {pt: 'Danos apenas nos veículos.', en: 'Car damage only.', es: 'Solo daños.'} },
+                        { title: {pt: 'Choque com Objeto Fixo', en: 'Fixed Object Hit', es: 'Choque Fijo'}, art: 'Lei 5.970/73', desc: {pt: 'Bateu em poste, muro, etc.', en: 'Hit a pole, wall.', es: 'Choque contra muro.'} },
+                        { title: {pt: 'Atropelamento de Animal', en: 'Animal Hit', es: 'Atropello Animal'}, art: 'Lei 5.970/73', desc: {pt: 'Sem vítimas humanas.', en: 'No human injuries.', es: 'Sin víctimas.'} }
+                    ]
+                },
+                { 
+                    id: 2, label: {pt: 'Ofensas e Honra', en: 'Honor Crimes', es: 'Ofensas'}, icon: 'megaphone', 
+                    subcrimes: [
+                        { title: {pt: 'Ameaça', en: 'Threat', es: 'Amenaza'}, art: 'Art. 147 CP', desc: {pt: 'Mal injusto e grave.', en: 'Serious harm.', es: 'Mal grave.'} },
+                        { title: {pt: 'Calúnia', en: 'Slander', es: 'Calumnia'}, art: 'Art. 138 CP', desc: {pt: 'Acusar alguém de crime.', en: 'False accusation.', es: 'Falsa acusación.'} },
+                        { title: {pt: 'Difamação', en: 'Libel', es: 'Difamación'}, art: 'Art. 139 CP', desc: {pt: 'Dano à reputação.', en: 'Reputation damage.', es: 'Daño reputación.'} },
+                        { title: {pt: 'Injúria', en: 'Insult', es: 'Injuria'}, art: 'Art. 140 CP', desc: {pt: 'Ofensa à dignidade.', en: 'Personal insult.', es: 'Ofensa.'} },
+                        { title: {pt: 'Injúria Racial', en: 'Racial Insult', es: 'Injuria Racial'}, art: 'Art. 140, §3º CP', desc: {pt: 'Ofensa por cor ou etnia.', en: 'Race-based insult.', es: 'Ofensa racial.'} }
+                    ]
+                },
+                { 
+                    id: 3, label: {pt: 'Furto e Roubo', en: 'Theft & Robbery', es: 'Hurto y Robo'}, icon: 'wallet', 
+                    subcrimes: [
+                        { title: {pt: 'Furto de Celular', en: 'Phone Theft', es: 'Hurto Celular'}, art: 'Art. 155 CP', desc: {pt: 'Sem violência.', en: 'No violence.', es: 'Sin violencia.'} },
+                        { title: {pt: 'Furto de Documentos', en: 'Document Theft', es: 'Hurto Documentos'}, art: 'Art. 155 CP', desc: {pt: 'Cartões, RG, etc.', en: 'ID, Cards, etc.', es: 'Tarjetas, RG.'} },
+                        { title: {pt: 'Roubo (Assalto)', en: 'Robbery (Armed)', es: 'Robo'}, art: 'Art. 157 CP', desc: {pt: 'Uso de força ou arma.', en: 'Force or weapon.', es: 'Fuerza o arma.'} },
+                        { title: {pt: 'Furto em Residência', en: 'House Theft', es: 'Hurto Vivienda'}, art: 'Art. 155 CP', desc: {pt: 'Bens levados de casa.', en: 'Home burglary.', es: 'Robo en casa.'} },
+                        { title: {pt: 'Furto de Bicicleta', en: 'Bicycle Theft', es: 'Bicicleta'}, art: 'Art. 155 CP', desc: {pt: 'Subtração de bike.', en: 'Bicycle stolen.', es: 'Robo de bici.'} },
+                        { title: {pt: 'Veículo', en: 'Vehicle', es: 'Vehículo'}, art: 'Restrito', desc: {pt: 'Carros e motos.', en: 'Cars and bikes.', es: 'Autos.'}, restricted: true }
+                    ]
+                },
+                { 
+                    id: 4, label: {pt: 'Pessoa Idosa', en: 'Elderly', es: 'Persona Mayor'}, icon: 'heart-handshake', 
+                    subcrimes: [
+                        { title: {pt: 'Apropriação de Bens', en: 'Asset Misuse', es: 'Bienes'}, art: 'Art. 102 Est. Idoso', desc: {pt: 'Uso indevido do dinheiro.', en: 'Taking assets.', es: 'Uso indebido.'} },
+                        { title: {pt: 'Abandono', en: 'Abandonment', es: 'Abandono'}, art: 'Art. 98 Est. Idoso', desc: {pt: 'Deixar sem cuidados.', en: 'No assistance.', es: 'Abandono.'} },
+                        { title: {pt: 'Maus-tratos Físicos', en: 'Physical Abuse', es: 'Maltrato Físico'}, art: 'Art. 99 Est. Idoso', desc: {pt: 'Agressão ao idoso.', en: 'Violence against elderly.', es: 'Agresión.'} },
+                        { title: {pt: 'Negligência', en: 'Negligence', es: 'Negligencia'}, art: 'Art. 99 Est. Idoso', desc: {pt: 'Falta de assistência básica.', en: 'Lack of care.', es: 'Negligencia.'} }
+                    ]
+                },
+                { 
+                    id: 5, label: {pt: 'Danos Naturais', en: 'Natural Disasters', es: 'Desastres'}, icon: 'cloud-lightning', 
+                    subcrimes: [
+                        { title: {pt: 'Enchente', en: 'Flood', es: 'Inundación'}, art: 'Dano Civil', desc: {pt: 'Alagamentos.', en: 'Water damage.', es: 'Inundación.'} },
+                        { title: {pt: 'Vendaval', en: 'Storm', es: 'Vendaval'}, art: 'Dano Civil', desc: {pt: 'Ventos fortes.', en: 'Wind damage.', es: 'Viento fuerte.'} },
+                        { title: {pt: 'Granizo', en: 'Hail', es: 'Granizo'}, art: 'Dano Civil', desc: {pt: 'Chuva de pedra.', en: 'Ice damage.', es: 'Lluvia de piedra.'} },
+                        { title: {pt: 'Deslizamento', en: 'Landslide', es: 'Deslizamiento'}, art: 'Dano Civil', desc: {pt: 'Movimento de terra.', en: 'Earth movement.', es: 'Tierra.'} },
+                        { title: {pt: 'Incêndio por Raio', en: 'Fire by Lightning', es: 'Incendio Rayo'}, art: 'Dano Civil', desc: {pt: 'Fogo natural.', en: 'Natural fire.', es: 'Fuego natural.'} }
+                    ]
+                },
+                { 
+                    id: 6, label: {pt: 'Discriminação PCD', en: 'Disability Discrim.', es: 'Discriminación PCD'}, icon: 'accessibility', 
+                    subcrimes: [
+                        { title: {pt: 'Preconceito', en: 'Prejudice', es: 'Prejuicio'}, art: 'Lei 7.853/89', desc: {pt: 'Ofensa pela deficiência.', en: 'Offense.', es: 'Ofensa.'} },
+                        { title: {pt: 'Impedir Acesso', en: 'Access Denial', es: 'Acceso'}, art: 'Lei 7.853/89', desc: {pt: 'Obstar entrada em locais.', en: 'Blocking entry.', es: 'Impedir entrada.'} },
+                        { title: {pt: 'Recusa de Emprego', en: 'Job Denial', es: 'Empleo'}, art: 'Lei 7.853/89', desc: {pt: 'Não contratar por PCD.', en: 'Denying job.', es: 'Negar empleo.'} },
+                        { title: {pt: 'Ofensa Direta', en: 'Direct Insult', es: 'Ofensa'}, art: 'Art. 140 CP', desc: {pt: 'Xingamentos.', en: 'Insults.', es: 'Insulto.'} }
+                    ]
+                },
+                { 
+                    id: 7, label: {pt: 'Maus-tratos Animais', en: 'Animal Abuse', es: 'Animales'}, icon: 'paw-print', 
+                    subcrimes: [
+                        { title: {pt: 'Abandono', en: 'Abandonment', es: 'Abandono'}, art: 'Lei 9.605/98', desc: {pt: 'Deixar na rua.', en: 'Leaving in street.', es: 'Abandono.'} },
+                        { title: {pt: 'Agressão Física', en: 'Physical Abuse', es: 'Agresión'}, art: 'Lei 14.064/20', desc: {pt: 'Bater ou ferir.', en: 'Violence.', es: 'Herir.'} },
+                        { title: {pt: 'Envenenamento', en: 'Poisoning', es: 'Envenenamiento'}, art: 'Lei 9.605/98', desc: {pt: 'Substâncias tóxicas.', en: 'Toxins.', es: 'Veneno.'} },
+                        { title: {pt: 'Falta de Higiene', en: 'Lack of Hygiene', es: 'Higiene'}, art: 'Lei 9.605/98', desc: {pt: 'Local insalubre.', en: 'Unsafe place.', es: 'Lugar sucio.'} }
+                    ]
+                },
+                { 
+                    id: 8, label: {pt: 'Violência Doméstica', en: 'Domestic Violence', es: 'Violencia Dom.'}, icon: 'home', 
+                    subcrimes: [
+                        { title: {pt: 'Física', en: 'Physical', es: 'Física'}, art: 'Lei Maria Penha', desc: {pt: 'Agressão corporal.', en: 'Physical harm.', es: 'Daño físico.'} },
+                        { title: {pt: 'Psicológica', en: 'Emotional', es: 'Psicológica'}, art: 'Lei Maria Penha', desc: {pt: 'Humilhação.', en: 'Humiliation.', es: 'Humillación.'} },
+                        { title: {pt: 'Patrimonial', en: 'Property', es: 'Patrimonial'}, art: 'Lei Maria Penha', desc: {pt: 'Quebra de objetos.', en: 'Damage items.', es: 'Daño bienes.'} },
+                        { title: {pt: 'Sexual', en: 'Sexual', es: 'Sexual'}, art: 'Lei Maria Penha', desc: {pt: 'Constrangimento.', en: 'Sexual coercion.', es: 'Sexual.'} },
+                        { title: {pt: 'Moral', en: 'Moral', es: 'Moral'}, art: 'Lei Maria Penha', desc: {pt: 'Calúnia ou injúria.', en: 'Moral harm.', es: 'Moral.'} }
+                    ]
+                },
+                { 
+                    id: 9, label: {pt: 'Agronegócio', en: 'Agribusiness', es: 'Agronegocio'}, icon: 'tractor', 
+                    subcrimes: [
+                        { title: {pt: 'Abigeato (Gado)', en: 'Cattle Theft', es: 'Ganado'}, art: 'Art. 155 CP', desc: {pt: 'Furto de animais.', en: 'Cattle theft.', es: 'Robo animales.'} },
+                        { title: {pt: 'Maquinário', en: 'Equipment', es: 'Maquinaria'}, art: 'Art. 155 CP', desc: {pt: 'Furto de tratores.', en: 'Tractor theft.', es: 'Robo maquinas.'} },
+                        { title: {pt: 'Dano Plantações', en: 'Crop Damage', es: 'Plantaciones'}, art: 'Art. 163 CP', desc: {pt: 'Destruição de lavoura.', en: 'Crop destruction.', es: 'Daño lavoura.'} },
+                        { title: {pt: 'Invasão de Propriedade', en: 'Invasion', es: 'Invasión'}, art: 'Art. 161 CP', desc: {pt: 'Entrada forçada.', en: 'Land invasion.', es: 'Invasión.'} }
+                    ]
+                },
+                { 
+                    id: 10, label: {pt: 'Perda de Objetos', en: 'Lost Items', es: 'Pérdida'}, icon: 'file-question', 
+                    subcrimes: [
+                        { title: {pt: 'Documentos (RG/CPF)', en: 'ID Cards', es: 'Documentos'}, art: 'Civil', desc: {pt: 'Extravio de docs.', en: 'Lost ID.', es: 'Perda docs.'} },
+                        { title: {pt: 'Celular', en: 'Phone', es: 'Celular'}, art: 'Civil', desc: {pt: 'Perda do aparelho.', en: 'Lost phone.', es: 'Perda móvil.'} },
+                        { title: {pt: 'Carteira', en: 'Wallet', es: 'Cartera'}, art: 'Civil', desc: {pt: 'Extravio de carteira.', en: 'Lost wallet.', es: 'Cartera.'} }
+                    ]
+                },
+                { 
+                    id: 11, label: {pt: 'Recuperação', en: 'Recovery', es: 'Recuperación'}, icon: 'history', 
+                    subcrimes: [
+                        { title: {pt: 'Documentos', en: 'Documents', es: 'Documentos'}, art: 'Civil', desc: {pt: 'Achou documentos.', en: 'Found IDs.', es: 'Halló docs.'} },
+                        { title: {pt: 'Objetos Achados', en: 'Items Found', es: 'Objetos'}, art: 'Civil', desc: {pt: 'Encontrou o perdido.', en: 'Found lost item.', es: 'Halló objeto.'} }
+                    ]
+                },
+                { 
+                    id: 12, label: {pt: 'Outras Ocorrências', en: 'Other', es: 'Outros'}, icon: 'plus-circle', 
+                    subcrimes: [
+                        { title: {pt: 'Fato Atípico', en: 'Atypical', es: 'Atípico'}, art: 'Civil', desc: {pt: 'Preservação direitos.', en: 'Rights preservation.', es: 'Derechos.'} },
+                        { title: {pt: 'Perturbação Sossego', en: 'Noise', es: 'Ruidos'}, art: 'Art. 42 LCP', desc: {pt: 'Barulho excessivo.', en: 'Loud noise.', es: 'Ruido.'} },
+                        { title: {pt: 'Dano Patrimonial', en: 'Damage', es: 'Daño'}, art: 'Art. 163 CP', desc: {pt: 'Destruição geral.', en: 'General damage.', es: 'Daño.'} }
+                    ]
+                }
+            ];
+
+            const handleSelectFact = (fact) => { setSelectedFact(fact); setStep(3); window.scrollTo(0,0); };
+
+            return (
+                <div className="min-h-screen flex flex-col bg-slate-50">
+                    <header className="bg-slate-950 border-b border-slate-800 h-24 px-8 flex items-center justify-between sticky top-0 z-50 shadow-xl">
+                        <div className="flex items-center gap-6">
+                            <div className="bg-white/10 p-3 rounded-2xl border border-white/10"><Icon name="shield-check" size={32} className="text-white" /></div>
+                            <div><h1 className="text-2xl font-black uppercase text-white tracking-tighter leading-none">Delegacia Virtual</h1><p className="text-[10px] font-bold text-red-500 uppercase tracking-widest mt-2">Santa Catarina • Brasil</p></div>
+                        </div>
+                        <div className="hidden lg:flex items-center gap-2 bg-white/5 p-1.5 rounded-2xl border border-white/10">{['pt', 'en', 'es'].map(l => (<button key={l} onClick={() => setLang(l)} className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase transition-all ${lang === l ? 'bg-white text-slate-900 shadow-lg' : 'text-slate-400 hover:text-white'}`}>{l.toUpperCase()}</button>))}</div>
+                    </header>
+
+                    <div className="bg-white border-b py-6 shadow-sm overflow-x-auto"><div className="max-w-4xl mx-auto px-6 flex items-center justify-between min-w-[700px]">{[t.step1, t.step2, t.step3].map((s, i) => (<div key={i} className={`flex items-center gap-3 ${step === i + 1 ? 'text-red-600 font-black' : 'text-slate-300 font-medium'}`}><div className={`w-10 h-10 rounded-full border-2 flex items-center justify-center text-sm transition-all ${step === i + 1 ? 'border-red-600 bg-red-50 shadow-md scale-110' : 'border-slate-100'}`}>{i+1}</div><span className="text-[10px] uppercase tracking-widest">{s}</span>{i < 2 && <div className={`h-px w-16 ${step > i + 1 ? 'bg-slate-800' : 'bg-slate-100'}`}></div>}</div>))}</div></div>
+
+                    <main className="flex-1 max-w-[1400px] mx-auto w-full p-6 md:p-12">
+                        {step === 1 && (
+                            <div className="fade-in max-w-4xl mx-auto space-y-10">
+                                <div className="text-center space-y-3"><h2 className="text-4xl font-black text-slate-900 tracking-tighter uppercase italic">{t.welcome}</h2><p className="text-lg text-slate-500 font-medium italic">{t.subtitle}</p></div>
+                                <div className="bg-white rounded-[3rem] border border-slate-200 p-10 shadow-sm space-y-10">
+                                    <div className="bg-red-50 border border-red-100 rounded-3xl p-8 space-y-4">
+                                        <h3 className="text-sm font-black text-red-700 uppercase tracking-widest flex items-center gap-2"><Icon name="alert-octagon" size={20}/> {t.not_allowed}</h3>
+                                        <ul className="grid grid-cols-1 md:grid-cols-2 gap-y-2 text-xs font-black text-red-900 uppercase opacity-70 ml-4">{t.not_list.map((item, i) => (<li key={i} className="list-disc">{item}</li>))}</ul>
+                                    </div>
+                                    <div className="bg-slate-900 rounded-3xl p-8 text-white relative overflow-hidden"><div className="absolute top-0 right-0 p-8 opacity-10"><Icon name="monitor" size={120}/></div><p className="text-sm text-slate-400 font-medium mb-4">{t.legal}</p><div className="inline-flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-lg"><span className="text-[10px] font-bold text-slate-500 uppercase">{t.ip}</span><code className="text-xs font-black text-red-500">{userIp}</code></div></div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <button onClick={() => setIsCidadao(true)} className={`p-6 rounded-2xl border-2 transition-all ${isCidadao === true ? 'border-red-600 bg-red-50 shadow-lg' : 'border-slate-100 hover:border-slate-300'}`}><span className="font-black text-xs uppercase">{t.yes}</span></button>
+                                        <button onClick={() => setIsCidadao(false)} className={`p-6 rounded-2xl border-2 transition-all ${isCidadao === false ? 'border-red-600 bg-red-50 shadow-lg' : 'border-slate-100 hover:border-slate-300'}`}><span className="font-black text-xs uppercase">{t.no}</span></button>
+                                    </div>
+                                    <button disabled={isCidadao === null} onClick={() => setStep(2)} className="w-full py-6 bg-red-700 text-white rounded-2xl font-black text-lg hover:bg-red-800 transition-all uppercase tracking-widest">{t.btn_accept}</button>
+                                </div>
+                            </div>
+                        )}
+
+                        {step === 2 && (
+                            <div className="fade-in space-y-10 pb-40">
+                                <div className="flex flex-col md:flex-row md:items-end justify-between gap-8"><div className="max-w-xl"><button onClick={() => setStep(1)} className="text-slate-400 font-black text-[10px] uppercase tracking-widest flex items-center gap-2 mb-4 hover:text-red-700 transition-colors"><Icon name="arrow-left" size={14}/> {t.btn_back}</button><h2 className="text-5xl font-black text-slate-900 tracking-tighter uppercase italic">{t.select_cat}</h2></div><div className="relative w-full md:w-96"><div className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-300"><Icon name="search" size={22}/></div><input type="text" placeholder={t.search} value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="w-full pl-14 pr-6 py-5 rounded-[2rem] border-2 border-slate-100 focus:border-red-600 outline-none font-bold bg-white" /></div></div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                                    {facts.filter(f => f.label[lang].toLowerCase().includes(searchTerm.toLowerCase())).map(f => (
+                                        <button key={f.id} onClick={() => handleSelectFact(f)} className="p-8 rounded-[2.5rem] border-2 bg-white hover:border-red-600 transition-all shadow-sm text-left flex flex-col gap-8 group hover:shadow-xl"><div className="p-4 bg-slate-50 rounded-2xl text-slate-400 group-hover:bg-red-600 group-hover:text-white transition-all w-fit shadow-inner"><Icon name={f.icon} size={32} strokeWidth={1.5} /></div><div><h3 className="font-black text-slate-900 uppercase text-sm leading-tight group-hover:text-red-700">{f.label[lang]}</h3></div></button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {step === 3 && (
+                            <div className="fade-in space-y-10 max-w-4xl mx-auto">
+                                <header><button onClick={() => setStep(2)} className="text-slate-400 font-black text-[10px] uppercase tracking-widest flex items-center gap-2 mb-4 hover:text-red-700"><Icon name="arrow-left" size={14}/> {t.btn_back}</button><h2 className="text-4xl font-black text-slate-900 tracking-tighter uppercase italic">{selectedFact.label[lang]}</h2></header>
+                                <div className="grid grid-cols-1 gap-5 pb-40">
+                                    {selectedFact.subcrimes.map((sub, i) => (
+                                        <button key={i} onClick={() => setSelectedSubCrime(sub)} className={`p-8 rounded-[2.5rem] border-2 text-left transition-all duration-300 group ${selectedSubCrime === sub ? 'border-slate-950 bg-white shadow-2xl ring-4 ring-slate-50 scale-[1.01]' : 'border-slate-100 bg-white hover:border-red-200 shadow-sm'}`}><span className={`px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-4 inline-block ${selectedSubCrime === sub ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-500'}`}>{sub.art}</span><h3 className={`text-xl font-black uppercase tracking-tight mb-2 ${selectedSubCrime === sub ? 'text-red-600' : 'text-slate-800'}`}>{sub.title[lang]}</h3><p className="text-sm text-slate-500 font-medium leading-relaxed max-w-2xl">{sub.desc[lang]}</p></button>
+                                    ))}
+                                </div>
+                                {selectedSubCrime && (
+                                    <div className="fixed bottom-10 left-0 right-0 flex justify-center px-6 animate-in"><div className="max-w-3xl w-full bg-slate-950 text-white p-8 md:p-10 rounded-[3rem] shadow-2xl flex flex-col md:flex-row items-center justify-between gap-8 border border-white/10"><div className="flex-1 text-center md:text-left space-y-1"><p className="text-[10px] font-black uppercase text-red-500 tracking-[0.3em]">{t.analysis}</p><h4 className="text-2xl font-bold italic uppercase tracking-tighter">{selectedSubCrime.title[lang]}</h4><p className="text-xs text-slate-400 font-medium leading-none">{selectedSubCrime.restricted ? t.must_physical : t.can_online}</p></div>{!selectedSubCrime.restricted ? <button onClick={() => setStep(4)} className="bg-red-600 px-12 py-5 rounded-2xl font-black text-sm uppercase hover:bg-red-700 shadow-lg shadow-red-600/30">{t.btn_continue}</button> : <button className="bg-white text-slate-900 px-12 py-5 rounded-2xl font-black text-sm uppercase hover:bg-slate-200 shadow-lg">{t.btn_police}</button>}</div></div>
+                                )}
+                            </div>
+                        )}
+
+                        {step === 4 && (
+                            <div className="fade-in text-center py-32 space-y-8 max-w-xl mx-auto"><div className="w-24 h-24 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-lg"><Icon name="check-circle" size={48}/></div><h2 className="text-4xl font-black text-slate-900 tracking-tighter uppercase italic">Redirecionando...</h2><button onClick={() => { setStep(1); setSelectedSubCrime(null); setSelectedFact(null); }} className="text-red-600 font-black hover:underline uppercase text-xs tracking-widest">{t.btn_back}</button></div>
+                        )}
+                    </main>
+
+                    <footer className="bg-white border-t border-slate-100 py-12 mt-auto"><div className="max-w-[1400px] mx-auto px-6 flex justify-between items-center"><p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">© 2026 Delegacia Virtual de Santa Catarina</p><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Brasão_de_Santa_Catarina.svg/1200px-Brasão_de_Santa_Catarina.svg.png" alt="Brasão SC" className="h-12 grayscale opacity-30" /></div></footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
